@@ -1,3 +1,4 @@
+
 # KernelGuard - System Architecture
 
 ## 1. Overview
@@ -11,7 +12,7 @@ The Python controller provides the application-side event handling layer. The BC
 ### Controller
 File: `controller/main.py`
 
-Initializes the event handler and provides the `receive_event()` interface for incoming events.
+Initializes the event handler and provides the `receive_event()` interface for incoming events. It forwards incoming events to the EventHandler and returns the structured processing result.
 
 ### Event Handler
 File: `controller/event_handler.py`
@@ -22,6 +23,11 @@ Validates incoming event dictionaries, normalizes event type names and classifie
 File: `run.py`
 
 Starts the KernelGuard controller.
+
+### Controller Integration Tests
+File: `tests/test_controller.py`
+
+Tests the Controller interface and verifies that process, network, file and unknown events are correctly forwarded to the EventHandler. It also checks invalid event handling.
 
 ## 3. Event Processing Flow
 
@@ -57,21 +63,45 @@ Invalid input types, missing event types and empty event types raise validation 
 
 ## 5. Testing
 
-Unit tests are located in `tests/test_event_handler.py`. They cover recognized categories, unknown event types and invalid input.
+Unit tests are located in the `tests/` directory.
 
-Run the tests from the repository root:
+### Event Handler Tests
+File: `tests/test_event_handler.py`
+
+These tests cover recognized event categories, unknown event types and invalid input.
+
+### Controller Integration Tests
+File: `tests/test_controller.py`
+
+These tests verify event processing through the Controller interface, including invalid event handling.
+
+### Run All Tests
+
+Run the following command from the repository root:
 
 ```bash
 python -m unittest discover -s tests -v
 ```
 
+### Current Test Results
+
+- Controller integration tests: 5 passed
+- Event handler tests: 8 passed
+- Total tests: 13 passed
+- Failed tests: 0
+
 ## 6. BCC Integration Status
 
 The Python event handling interface is a foundation for BCC integration. The final event fields and payload format will be coordinated with the BCC integration member before kernel events are connected.
+
+Live kernel-level monitoring has not yet been verified.
 
 ## 7. Current Development Status
 
 - Controller foundation: Implemented
 - Event validation and classification: Implemented
-- Event handler unit tests: Added
+- Controller integration: Implemented
+- Event handler unit tests: 8 passed
+- Controller integration tests: 5 passed
+- Full test suite: 13 passed
 - Live BCC/eBPF integration: Pending
