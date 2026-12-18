@@ -48,3 +48,33 @@ class PolicyEngine:
         for section in ("process_rules", "network_rules", "file_rules"):
             if not isinstance(data[section], dict):
                 raise PolicyValidationError(f"{section} must be a JSON object")
+
+        self._validate_process_rules(data["process_rules"])
+
+    def _validate_process_rules(self, rules: dict[str, Any]) -> None:
+        for key in ("allowed_executables", "blocked_executables"):
+            values = rules.get(key, [])
+            if not isinstance(values, list) or not all(isinstance(v, str) for v in values):
+                raise PolicyValidationError(f"{key} must be a list of strings")
+
+        allow_unknown = rules.get("allow_unknown_executables", False)
+        if not isinstance(allow_unknown, bool):
+            raise PolicyValidationError("allow_unknown_executables must be a boolean")
+
+    def check_process(self, executable_path: str) -> dict[str, Any]:
+        if not self.policy_data:
+            self.load_policy()
+
+        rules = self.policy_data["process_rules"]
+        blocked = set(rules.get("blocked_executables", []))
+        allowed = set(rules.get("allowed_executables", []))
+        allow_unknown = rules.get("allow_unknown_executables", False)
+
+        if executable_path in blocked:
+            return {"allowed": False, "action": "deny", "reason": "executable_blocked"}
+        if executable_path in allowed:
+            return {"allowed": True, "action": "allow", "reason": "executable_allowed"}
+        if allow_unknown:
+            return {"allowed": True, "action": "allow", "reason": "unknown_allowed"}
+
+        return {"allowed": False, "action": "deny", "reason": "default_policy"}

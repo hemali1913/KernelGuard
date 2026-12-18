@@ -9,7 +9,8 @@
     "blocked_executables": [
       "/bin/sh",
       "/bin/bash"
-    ]
+    ],
+    "allow_unknown_executables": false
   },
   "network_rules": {
     "allowed_ips": [
