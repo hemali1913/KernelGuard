@@ -16,10 +16,14 @@
     "allowed_ips": [
       "127.0.0.1"
     ],
+    "blocked_ips": [
+      "0.0.0.0"
+    ],
     "allowed_ports": [
       80,
       443
-    ]
+    ],
+    "allow_unknown_ips": false
   },
   "file_rules": {
     "allowed_paths": [

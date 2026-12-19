@@ -1,3 +1,4 @@
+import ipaddress
 import json
 from pathlib import Path
 from typing import Any
@@ -50,6 +51,7 @@ class PolicyEngine:
                 raise PolicyValidationError(f"{section} must be a JSON object")
 
         self._validate_process_rules(data["process_rules"])
+        self._validate_network_rules(data["network_rules"])
 
     def _validate_process_rules(self, rules: dict[str, Any]) -> None:
         for key in ("allowed_executables", "blocked_executables"):
@@ -60,6 +62,27 @@ class PolicyEngine:
         allow_unknown = rules.get("allow_unknown_executables", False)
         if not isinstance(allow_unknown, bool):
             raise PolicyValidationError("allow_unknown_executables must be a boolean")
+
+    def _validate_network_rules(self, rules: dict[str, Any]) -> None:
+        for key in ("allowed_ips", "blocked_ips"):
+            ips = rules.get(key, [])
+            if not isinstance(ips, list) or not all(isinstance(ip, str) for ip in ips):
+                raise PolicyValidationError(f"{key} must be a list of IP strings")
+            for ip in ips:
+                try:
+                    ipaddress.ip_address(ip)
+                except ValueError as exc:
+                    raise PolicyValidationError(f"Invalid IP address in {key}: {ip}") from exc
+
+        ports = rules.get("allowed_ports", [])
+        if not isinstance(ports, list) or not all(
+            isinstance(p, int) and not isinstance(p, bool) and 1 <= p <= 65535 for p in ports
+        ):
+            raise PolicyValidationError("allowed_ports must be a list of valid port numbers")
+
+        allow_unknown = rules.get("allow_unknown_ips", False)
+        if not isinstance(allow_unknown, bool):
+            raise PolicyValidationError("allow_unknown_ips must be a boolean")
 
     def check_process(self, executable_path: str) -> dict[str, Any]:
         if not self.policy_data:
@@ -76,5 +99,29 @@ class PolicyEngine:
             return {"allowed": True, "action": "allow", "reason": "executable_allowed"}
         if allow_unknown:
             return {"allowed": True, "action": "allow", "reason": "unknown_allowed"}
+
+        return {"allowed": False, "action": "deny", "reason": "default_policy"}
+
+    def check_network(self, ip: str, port: int | None = None) -> dict[str, Any]:
+        if not self.policy_data:
+            self.load_policy()
+
+        rules = self.policy_data["network_rules"]
+        blocked_ips = set(rules.get("blocked_ips", []))
+        allowed_ips = set(rules.get("allowed_ips", []))
+        allowed_ports = set(rules.get("allowed_ports", []))
+        allow_unknown = rules.get("allow_unknown_ips", False)
+
+        if ip in blocked_ips:
+            return {"allowed": False, "action": "deny", "reason": "ip_blocked"}
+
+        if port is not None and allowed_ports and port not in allowed_ports:
+            return {"allowed": False, "action": "deny", "reason": "port_not_allowed"}
+
+        if ip in allowed_ips:
+            return {"allowed": True, "action": "allow", "reason": "ip_allowed"}
+
+        if allow_unknown:
+            return {"allowed": True, "action": "allow", "reason": "unknown_ip_allowed"}
 
         return {"allowed": False, "action": "deny", "reason": "default_policy"}
