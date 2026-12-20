@@ -1,6 +1,6 @@
 import ipaddress
 import json
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from typing import Any
 
 
@@ -52,6 +52,7 @@ class PolicyEngine:
 
         self._validate_process_rules(data["process_rules"])
         self._validate_network_rules(data["network_rules"])
+        self._validate_file_rules(data["file_rules"])
 
     def _validate_process_rules(self, rules: dict[str, Any]) -> None:
         for key in ("allowed_executables", "blocked_executables"):
@@ -83,6 +84,28 @@ class PolicyEngine:
         allow_unknown = rules.get("allow_unknown_ips", False)
         if not isinstance(allow_unknown, bool):
             raise PolicyValidationError("allow_unknown_ips must be a boolean")
+
+    def _validate_file_rules(self, rules: dict[str, Any]) -> None:
+        for key in ("allowed_paths", "blocked_paths"):
+            paths = rules.get(key, [])
+            if not isinstance(paths, list) or not all(isinstance(p, str) for p in paths):
+                raise PolicyValidationError(f"{key} must be a list of path strings")
+
+        allow_unknown = rules.get("allow_unknown_paths", False)
+        if not isinstance(allow_unknown, bool):
+            raise PolicyValidationError("allow_unknown_paths must be a boolean")
+
+    def _matches_prefix(self, target: str, prefixes: list[str]) -> bool:
+        target_norm = str(PurePosixPath(target))
+        for prefix in prefixes:
+            prefix_norm = str(PurePosixPath(prefix))
+            if prefix.endswith("/"):
+                prefix_norm = prefix_norm.rstrip("/") + "/"
+                if target_norm == prefix_norm.rstrip("/") or target_norm.startswith(prefix_norm):
+                    return True
+            elif target_norm == prefix_norm:
+                return True
+        return False
 
     def check_process(self, executable_path: str) -> dict[str, Any]:
         if not self.policy_data:
@@ -123,5 +146,25 @@ class PolicyEngine:
 
         if allow_unknown:
             return {"allowed": True, "action": "allow", "reason": "unknown_ip_allowed"}
+
+        return {"allowed": False, "action": "deny", "reason": "default_policy"}
+
+    def check_file(self, file_path: str) -> dict[str, Any]:
+        if not self.policy_data:
+            self.load_policy()
+
+        rules = self.policy_data["file_rules"]
+        blocked_paths = rules.get("blocked_paths", [])
+        allowed_paths = rules.get("allowed_paths", [])
+        allow_unknown = rules.get("allow_unknown_paths", False)
+
+        if self._matches_prefix(file_path, blocked_paths):
+            return {"allowed": False, "action": "deny", "reason": "path_blocked"}
+
+        if self._matches_prefix(file_path, allowed_paths):
+            return {"allowed": True, "action": "allow", "reason": "path_allowed"}
+
+        if allow_unknown:
+            return {"allowed": True, "action": "allow", "reason": "unknown_path_allowed"}
 
         return {"allowed": False, "action": "deny", "reason": "default_policy"}
