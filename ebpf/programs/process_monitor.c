@@ -1,3 +1,12 @@
+#include <uapi/linux/ptrace.h>
+#include <linux/sched.h>
+
+struct event_t {
+    u32 pid;
+    char comm[TASK_COMM_LEN];
+    char filename[256];
+};
+
 BPF_PERF_OUTPUT(events);
 
 TRACEPOINT_PROBE(syscalls, sys_enter_execve)
