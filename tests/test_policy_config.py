@@ -54,3 +54,22 @@ def test_check_process_allow_block_and_default():
     assert engine.check_process("/usr/bin/python3")["allowed"] is True
     assert engine.check_process("/bin/bash")["allowed"] is False
     assert engine.check_process("/usr/bin/unknown_tool")["allowed"] is False
+
+def test_evaluate_event_dispatch():
+    engine = PolicyEngine("policies/default_policy.json")
+
+    proc_res = engine.evaluate_event({"type": "process", "executable": "/usr/bin/python3"})
+    assert proc_res["allowed"] is True
+    assert proc_res["event_type"] == "process"
+
+    net_res = engine.evaluate_event({"type": "network", "ip": "127.0.0.1", "port": 443})
+    assert net_res["allowed"] is True
+    assert net_res["event_type"] == "network"
+
+    file_res = engine.evaluate_event({"type": "file", "path": "/etc/shadow"})
+    assert file_res["allowed"] is False
+    assert file_res["event_type"] == "file"
+
+    unknown_res = engine.evaluate_event({"type": "unknown"})
+    assert unknown_res["allowed"] is False
+    assert unknown_res["reason"] == "unsupported_event_type"

@@ -168,3 +168,16 @@ class PolicyEngine:
             return {"allowed": True, "action": "allow", "reason": "unknown_path_allowed"}
 
         return {"allowed": False, "action": "deny", "reason": "default_policy"}
+
+    def evaluate_event(self, event: dict[str, Any]) -> dict[str, Any]:
+        event_type = event.get("type")
+        if event_type == "process":
+            decision = self.check_process(event.get("executable", ""))
+        elif event_type == "network":
+            decision = self.check_network(event.get("ip", ""), event.get("port"))
+        elif event_type == "file":
+            decision = self.check_file(event.get("path", ""))
+        else:
+            return {"allowed": False, "action": "deny", "reason": "unsupported_event_type"}
+
+        return {**decision, "event_type": event_type}
