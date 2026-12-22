@@ -44,3 +44,11 @@ def test_invalid_ip_raises_validation_error(tmp_path):
     engine = PolicyEngine(policy_file)
     with pytest.raises(PolicyValidationError):
         engine.load_policy()
+
+@pytest.mark.parametrize('invalid_port', [-1, 70000, 'abc', True])
+def test_check_network_invalid_port_is_denied(invalid_port):
+    engine = PolicyEngine('policies/default_policy.json')
+    result = engine.check_network('127.0.0.1', invalid_port)
+    assert result['allowed'] is False
+    assert result['action'] == 'deny'
+    assert result['reason'] == 'invalid_port'
