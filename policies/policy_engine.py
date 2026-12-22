@@ -43,6 +43,9 @@ class PolicyEngine:
         if missing_keys:
             raise PolicyValidationError(f"Missing required keys: {sorted(missing_keys)}")
 
+        if not isinstance(data["version"], str) or not data["version"].strip():
+            raise PolicyValidationError("version must be a non-empty string")
+
         if data["default_action"] not in {"allow", "deny"}:
             raise PolicyValidationError("default_action must be 'allow' or 'deny'")
 
@@ -71,9 +74,9 @@ class PolicyEngine:
                 raise PolicyValidationError(f"{key} must be a list of IP strings")
             for ip in ips:
                 try:
-                    ipaddress.ip_address(ip)
+                    ipaddress.ip_network(ip, strict=False)
                 except ValueError as exc:
-                    raise PolicyValidationError(f"Invalid IP address in {key}: {ip}") from exc
+                    raise PolicyValidationError(f"Invalid IP or CIDR in {key}: {ip}") from exc
 
         ports = rules.get("allowed_ports", [])
         if not isinstance(ports, list) or not all(
@@ -94,6 +97,18 @@ class PolicyEngine:
         allow_unknown = rules.get("allow_unknown_paths", False)
         if not isinstance(allow_unknown, bool):
             raise PolicyValidationError("allow_unknown_paths must be a boolean")
+
+    def _matches_ip_list(self, ip: str, entries: list[str]) -> bool:
+        try:
+            addr = ipaddress.ip_address(ip)
+        except ValueError:
+            return False
+
+        for entry in entries:
+            net = ipaddress.ip_network(entry, strict=False)
+            if addr.version == net.version and addr in net:
+                return True
+        return False
 
     def _matches_prefix(self, target: str, prefixes: list[str]) -> bool:
         target_norm = str(PurePosixPath(target))
@@ -130,18 +145,18 @@ class PolicyEngine:
             self.load_policy()
 
         rules = self.policy_data["network_rules"]
-        blocked_ips = set(rules.get("blocked_ips", []))
-        allowed_ips = set(rules.get("allowed_ips", []))
+        blocked_ips = rules.get("blocked_ips", [])
+        allowed_ips = rules.get("allowed_ips", [])
         allowed_ports = set(rules.get("allowed_ports", []))
         allow_unknown = rules.get("allow_unknown_ips", False)
 
-        if ip in blocked_ips:
+        if self._matches_ip_list(ip, blocked_ips):
             return {"allowed": False, "action": "deny", "reason": "ip_blocked"}
 
         if port is not None and allowed_ports and port not in allowed_ports:
             return {"allowed": False, "action": "deny", "reason": "port_not_allowed"}
 
-        if ip in allowed_ips:
+        if self._matches_ip_list(ip, allowed_ips):
             return {"allowed": True, "action": "allow", "reason": "ip_allowed"}
 
         if allow_unknown:

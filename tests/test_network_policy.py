@@ -44,3 +44,25 @@ def test_invalid_ip_raises_validation_error(tmp_path):
     engine = PolicyEngine(policy_file)
     with pytest.raises(PolicyValidationError):
         engine.load_policy()
+
+
+def test_cidr_subnet_matching(tmp_path):
+    data = {
+        "version": "1.0",
+        "default_action": "deny",
+        "process_rules": {},
+        "network_rules": {
+            "allowed_ips": ["10.0.0.0/24"],
+            "blocked_ips": ["10.0.0.50"],
+            "allowed_ports": [443],
+            "allow_unknown_ips": False,
+        },
+        "file_rules": {},
+    }
+    policy_file = tmp_path / "cidr_policy.json"
+    policy_file.write_text(json.dumps(data), encoding="utf-8")
+
+    engine = PolicyEngine(policy_file)
+    assert engine.check_network("10.0.0.12", 443)["allowed"] is True
+    assert engine.check_network("10.0.0.50", 443)["reason"] == "ip_blocked"
+    assert engine.check_network("10.0.1.12", 443)["reason"] == "default_policy"

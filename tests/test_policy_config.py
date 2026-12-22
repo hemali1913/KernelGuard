@@ -73,3 +73,18 @@ def test_evaluate_event_dispatch():
     unknown_res = engine.evaluate_event({"type": "unknown"})
     assert unknown_res["allowed"] is False
     assert unknown_res["reason"] == "unsupported_event_type"
+
+
+def test_invalid_version_raises_error(tmp_path):
+    data = {
+        "version": "",
+        "default_action": "deny",
+        "process_rules": {},
+        "network_rules": {},
+        "file_rules": {},
+    }
+    policy_file = tmp_path / "bad_version.json"
+    policy_file.write_text(json.dumps(data), encoding="utf-8")
+    engine = PolicyEngine(policy_file)
+    with pytest.raises(PolicyValidationError):
+        engine.load_policy()
