@@ -42,8 +42,7 @@ class PolicyEngine:
         missing_keys = self.REQUIRED_TOP_KEYS - set(data.keys())
         if missing_keys:
             raise PolicyValidationError(f"Missing required keys: {sorted(missing_keys)}")
-
-        if data["default_action"] not in {"allow", "deny"}:
+        if not isinstance(data["default_action"], str) or data["default_action"] not in {"allow", "deny"}:
             raise PolicyValidationError("default_action must be 'allow' or 'deny'")
 
         for section in ("process_rules", "network_rules", "file_rules"):
