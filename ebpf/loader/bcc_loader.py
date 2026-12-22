@@ -7,15 +7,6 @@ def process_callback(cpu, data, size):
     filename = event.filename.decode("utf-8", "replace")
     print(f"[PROCESS] PID: {event.pid} | Name: {comm} | File: {filename}")
 
-from bcc import BPF
-
-
-def process_callback(cpu, data, size):
-    event = process_bpf["events"].event(data)
-    comm = event.comm.decode("utf-8", "replace")
-    filename = event.filename.decode("utf-8", "replace")
-    print(f"[PROCESS] PID: {event.pid} | Name: {comm} | File: {filename}")
-
 
 def network_callback(cpu, data, size):
     event = network_bpf["events"].event(data)
@@ -25,7 +16,11 @@ def network_callback(cpu, data, size):
 def file_callback(cpu, data, size):
     event = file_bpf["events"].event(data)
     comm = event.comm.decode("utf-8", "replace")
-    print(f"[FILE] PID: {event.pid} | Process: {comm}")
+    print(
+        f"[FILE WRITE] PID: {event.pid} | "
+        f"Process: {comm} | FD: {event.fd} | "
+        f"Requested Bytes: {event.bytes_requested}"
+    )
 
 
 print("Starting KernelGuard BCC Loader...")

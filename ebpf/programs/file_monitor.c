@@ -2,16 +2,20 @@
 
 struct file_event {
     u32 pid;
+    s32 fd;
+    u64 bytes_requested;
     char comm[16];
 };
 
 BPF_PERF_OUTPUT(events);
 
-TRACEPOINT_PROBE(syscalls, sys_enter_openat)
+TRACEPOINT_PROBE(syscalls, sys_enter_write)
 {
     struct file_event event = {};
 
     event.pid = bpf_get_current_pid_tgid() >> 32;
+    event.fd = args->fd;
+    event.bytes_requested = args->count;
 
     bpf_get_current_comm(&event.comm, sizeof(event.comm));
 
