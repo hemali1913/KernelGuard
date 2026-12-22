@@ -1,0 +1,38 @@
+{
+  "version": "1.0",
+  "default_action": "deny",
+  "process_rules": {
+    "allowed_executables": [
+      "/usr/bin/python3",
+      "/bin/echo"
+    ],
+    "blocked_executables": [
+      "/bin/sh",
+      "/bin/bash"
+    ],
+    "allow_unknown_executables": false
+  },
+  "network_rules": {
+    "allowed_ips": [
+      "127.0.0.1"
+    ],
+    "blocked_ips": [
+      "0.0.0.0"
+    ],
+    "allowed_ports": [
+      80,
+      443
+    ],
+    "allow_unknown_ips": false
+  },
+  "file_rules": {
+    "allowed_paths": [
+      "/tmp/kernelguard_safe/"
+    ],
+    "blocked_paths": [
+      "/etc/",
+      "/root/"
+    ],
+    "allow_unknown_paths": false
+  }
+}
