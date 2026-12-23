@@ -52,3 +52,11 @@ def test_check_network_invalid_port_is_denied(invalid_port):
     assert result['allowed'] is False
     assert result['action'] == 'deny'
     assert result['reason'] == 'invalid_port'
+
+@pytest.mark.parametrize('invalid_ip', ['999.999.999.999', 'not-an-ip', None, 123, True])
+def test_check_network_invalid_ip_is_denied(invalid_ip):
+    engine = PolicyEngine('policies/default_policy.json')
+    result = engine.check_network(invalid_ip, 443)
+    assert result['allowed'] is False
+    assert result['action'] == 'deny'
+    assert result['reason'] == 'invalid_ip'

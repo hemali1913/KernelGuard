@@ -131,6 +131,14 @@ class PolicyEngine:
         if port is not None and (isinstance(port, bool) or not isinstance(port, int) or not 1 <= port <= 65535):
             return {"allowed": False, "action": "deny", "reason": "invalid_port"}
 
+        if not isinstance(ip, str):
+            return {"allowed": False, "action": "deny", "reason": "invalid_ip"}
+
+        try:
+            ipaddress.ip_address(ip)
+        except ValueError:
+            return {"allowed": False, "action": "deny", "reason": "invalid_ip"}
+
         rules = self.policy_data["network_rules"]
         blocked_ips = set(rules.get("blocked_ips", []))
         allowed_ips = set(rules.get("allowed_ips", []))
