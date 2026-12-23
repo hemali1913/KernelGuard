@@ -37,3 +37,11 @@ def test_invalid_file_rules_type_raises_error(tmp_path):
     engine = PolicyEngine(policy_file)
     with pytest.raises(PolicyValidationError):
         engine.load_policy()
+
+@pytest.mark.parametrize('invalid_path', ['', '   ', None, 123, True])
+def test_check_file_invalid_path_is_denied(invalid_path):
+    engine = PolicyEngine("policies/default_policy.json")
+    result = engine.check_file(invalid_path)
+    assert result["allowed"] is False
+    assert result["action"] == "deny"
+    assert result["reason"] == "invalid_path"

@@ -163,6 +163,9 @@ class PolicyEngine:
         if not self.policy_data:
             self.load_policy()
 
+        if not isinstance(file_path, str) or not file_path.strip():
+            return {"allowed": False, "action": "deny", "reason": "invalid_path"}
+
         rules = self.policy_data["file_rules"]
         blocked_paths = rules.get("blocked_paths", [])
         allowed_paths = rules.get("allowed_paths", [])
