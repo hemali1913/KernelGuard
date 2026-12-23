@@ -35,6 +35,33 @@ class PolicyEngine:
         self.policy_data = data
         return self.policy_data
 
+    def reload_policy(self) -> dict[str, Any]:
+        previous_data = self.policy_data
+        try:
+            return self.load_policy()
+        except PolicyValidationError:
+            self.policy_data = previous_data
+            raise
+
+    def get_policy_info(self) -> dict[str, Any]:
+        if not self.policy_data:
+            self.load_policy()
+
+        return {
+            "version": self.policy_data["version"],
+            "default_action": self.policy_data["default_action"],
+            "policy_path": str(self.policy_path),
+            "counts": {
+                "allowed_executables": len(self.policy_data["process_rules"].get("allowed_executables", [])),
+                "blocked_executables": len(self.policy_data["process_rules"].get("blocked_executables", [])),
+                "allowed_ips": len(self.policy_data["network_rules"].get("allowed_ips", [])),
+                "blocked_ips": len(self.policy_data["network_rules"].get("blocked_ips", [])),
+                "allowed_ports": len(self.policy_data["network_rules"].get("allowed_ports", [])),
+                "allowed_paths": len(self.policy_data["file_rules"].get("allowed_paths", [])),
+                "blocked_paths": len(self.policy_data["file_rules"].get("blocked_paths", [])),
+            },
+        }
+
     def validate_policy(self, data: Any) -> None:
         if not isinstance(data, dict):
             raise PolicyValidationError("Policy root must be a JSON object")

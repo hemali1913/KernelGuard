@@ -88,3 +88,29 @@ def test_invalid_version_raises_error(tmp_path):
     engine = PolicyEngine(policy_file)
     with pytest.raises(PolicyValidationError):
         engine.load_policy()
+
+def test_get_policy_info_and_reload(tmp_path):
+    policy_file = tmp_path / "policy.json"
+    initial = {
+        "version": "1.0",
+        "default_action": "deny",
+        "process_rules": {"allowed_executables": ["/usr/bin/python3"], "blocked_executables": []},
+        "network_rules": {"allowed_ips": ["127.0.0.1"], "blocked_ips": [], "allowed_ports": [443]},
+        "file_rules": {"allowed_paths": ["/tmp/safe/"], "blocked_paths": []},
+    }
+    policy_file.write_text(json.dumps(initial), encoding="utf-8")
+
+    engine = PolicyEngine(policy_file)
+    info = engine.get_policy_info()
+    assert info["version"] == "1.0"
+    assert info["counts"]["allowed_ports"] == 1
+
+    updated = {**initial, "version": "1.1"}
+    policy_file.write_text(json.dumps(updated), encoding="utf-8")
+    reloaded = engine.reload_policy()
+    assert reloaded["version"] == "1.1"
+
+    policy_file.write_text("{broken", encoding="utf-8")
+    with pytest.raises(PolicyValidationError):
+        engine.reload_policy()
+    assert engine.policy_data["version"] == "1.1"
