@@ -110,6 +110,9 @@ class PolicyEngine:
         if not self.policy_data:
             self.load_policy()
 
+        if not isinstance(executable_path, str) or not executable_path.strip():
+            return {"allowed": False, "action": "deny", "reason": "invalid_executable"}
+
         rules = self.policy_data["process_rules"]
         blocked = set(rules.get("blocked_executables", []))
         allowed = set(rules.get("allowed_executables", []))
