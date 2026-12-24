@@ -7,7 +7,7 @@ KernelGuard is a Python-based runtime security monitoring project designed to pr
 
 The project aims to support monitoring of process execution, network connections, and file write activities.
 
-## Week 1 – Development and Implementation
+## Week 1 - Development and Implementation
 
 The following development tasks have been completed:
 
