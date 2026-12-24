@@ -1,5 +1,6 @@
 import ipaddress
 import json
+from datetime import datetime, timezone
 from pathlib import Path, PurePosixPath
 from typing import Any
 
@@ -17,9 +18,32 @@ class PolicyEngine:
         "file_rules",
     }
 
-    def __init__(self, policy_path: str | Path) -> None:
+    def __init__(self, policy_path: str | Path, max_audit_entries: int = 500) -> None:
         self.policy_path = Path(policy_path)
         self.policy_data: dict[str, Any] = {}
+        self.max_audit_entries = max_audit_entries
+        self.audit_log: list[dict[str, Any]] = []
+
+    def _record_decision(self, event_type: str, target: str, decision: dict[str, Any]) -> None:
+        entry = {
+            "timestamp": datetime.now(timezone.utc).isoformat(),
+            "event_type": event_type,
+            "target": target,
+            "allowed": decision["allowed"],
+            "action": decision["action"],
+            "reason": decision["reason"],
+        }
+        self.audit_log.append(entry)
+        if len(self.audit_log) > self.max_audit_entries:
+            self.audit_log = self.audit_log[-self.max_audit_entries :]
+
+    def get_audit_log(self, limit: int | None = None) -> list[dict[str, Any]]:
+        if limit is None:
+            return list(self.audit_log)
+        return self.audit_log[-limit:] if limit > 0 else []
+
+    def clear_audit_log(self) -> None:
+        self.audit_log.clear()
 
     def load_policy(self) -> dict[str, Any]:
         if not self.policy_path.exists():
@@ -159,13 +183,16 @@ class PolicyEngine:
         allow_unknown = rules.get("allow_unknown_executables", False)
 
         if executable_path in blocked:
-            return {"allowed": False, "action": "deny", "reason": "executable_blocked"}
-        if executable_path in allowed:
-            return {"allowed": True, "action": "allow", "reason": "executable_allowed"}
-        if allow_unknown:
-            return {"allowed": True, "action": "allow", "reason": "unknown_allowed"}
+            decision = {"allowed": False, "action": "deny", "reason": "executable_blocked"}
+        elif executable_path in allowed:
+            decision = {"allowed": True, "action": "allow", "reason": "executable_allowed"}
+        elif allow_unknown:
+            decision = {"allowed": True, "action": "allow", "reason": "unknown_allowed"}
+        else:
+            decision = {"allowed": False, "action": "deny", "reason": "default_policy"}
 
-        return {"allowed": False, "action": "deny", "reason": "default_policy"}
+        self._record_decision("process", executable_path, decision)
+        return decision
 
     def check_network(self, ip: str, port: int | None = None) -> dict[str, Any]:
         if not self.policy_data:
@@ -178,18 +205,19 @@ class PolicyEngine:
         allow_unknown = rules.get("allow_unknown_ips", False)
 
         if self._matches_ip_list(ip, blocked_ips):
-            return {"allowed": False, "action": "deny", "reason": "ip_blocked"}
+            decision = {"allowed": False, "action": "deny", "reason": "ip_blocked"}
+        elif port is not None and allowed_ports and port not in allowed_ports:
+            decision = {"allowed": False, "action": "deny", "reason": "port_not_allowed"}
+        elif self._matches_ip_list(ip, allowed_ips):
+            decision = {"allowed": True, "action": "allow", "reason": "ip_allowed"}
+        elif allow_unknown:
+            decision = {"allowed": True, "action": "allow", "reason": "unknown_ip_allowed"}
+        else:
+            decision = {"allowed": False, "action": "deny", "reason": "default_policy"}
 
-        if port is not None and allowed_ports and port not in allowed_ports:
-            return {"allowed": False, "action": "deny", "reason": "port_not_allowed"}
-
-        if self._matches_ip_list(ip, allowed_ips):
-            return {"allowed": True, "action": "allow", "reason": "ip_allowed"}
-
-        if allow_unknown:
-            return {"allowed": True, "action": "allow", "reason": "unknown_ip_allowed"}
-
-        return {"allowed": False, "action": "deny", "reason": "default_policy"}
+        target = f"{ip}:{port}" if port is not None else ip
+        self._record_decision("network", target, decision)
+        return decision
 
     def check_file(self, file_path: str) -> dict[str, Any]:
         if not self.policy_data:
@@ -201,15 +229,16 @@ class PolicyEngine:
         allow_unknown = rules.get("allow_unknown_paths", False)
 
         if self._matches_prefix(file_path, blocked_paths):
-            return {"allowed": False, "action": "deny", "reason": "path_blocked"}
+            decision = {"allowed": False, "action": "deny", "reason": "path_blocked"}
+        elif self._matches_prefix(file_path, allowed_paths):
+            decision = {"allowed": True, "action": "allow", "reason": "path_allowed"}
+        elif allow_unknown:
+            decision = {"allowed": True, "action": "allow", "reason": "unknown_path_allowed"}
+        else:
+            decision = {"allowed": False, "action": "deny", "reason": "default_policy"}
 
-        if self._matches_prefix(file_path, allowed_paths):
-            return {"allowed": True, "action": "allow", "reason": "path_allowed"}
-
-        if allow_unknown:
-            return {"allowed": True, "action": "allow", "reason": "unknown_path_allowed"}
-
-        return {"allowed": False, "action": "deny", "reason": "default_policy"}
+        self._record_decision("file", file_path, decision)
+        return decision
 
     def evaluate_event(self, event: dict[str, Any]) -> dict[str, Any]:
         event_type = event.get("type")
@@ -220,6 +249,7 @@ class PolicyEngine:
         elif event_type == "file":
             decision = self.check_file(event.get("path", ""))
         else:
-            return {"allowed": False, "action": "deny", "reason": "unsupported_event_type"}
+            decision = {"allowed": False, "action": "deny", "reason": "unsupported_event_type"}
+            self._record_decision(str(event_type), "", decision)
 
         return {**decision, "event_type": event_type}
