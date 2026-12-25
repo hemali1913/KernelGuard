@@ -26,3 +26,11 @@ def test_check_process_invalid_executable_denied(invalid_path):
     assert result["allowed"] is False
     assert result["action"] == "deny"
     assert result["reason"] == "invalid_executable"
+
+@pytest.mark.parametrize("unsafe_path", ["python", "/usr/bin/python\x00"])
+def test_check_process_unsafe_executable_denied(unsafe_path):
+    engine = PolicyEngine("policies/default_policy.json")
+    result = engine.check_process(unsafe_path)
+    assert result["allowed"] is False
+    assert result["action"] == "deny"
+    assert result["reason"] == "invalid_executable"

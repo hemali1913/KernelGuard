@@ -110,7 +110,7 @@ class PolicyEngine:
         if not self.policy_data:
             self.load_policy()
 
-        if not isinstance(executable_path, str) or not executable_path.strip():
+        if not isinstance(executable_path, str) or not executable_path.strip() or "\x00" in executable_path or not PurePosixPath(executable_path).is_absolute():
             return {"allowed": False, "action": "deny", "reason": "invalid_executable"}
 
         rules = self.policy_data["process_rules"]
