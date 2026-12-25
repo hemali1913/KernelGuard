@@ -99,3 +99,40 @@ The tests cover:
 ## Next Development Phase
 
 The next phase will focus on extending the project functionality, coordinating event formats, and progressing toward BCC integration and further testing.
+
+
+## Week 2 – Development and Implementation
+
+### Day 1: PID Filtering Module
+
+- Created PIDFilter module.
+- Implemented PID validation.
+- Added PID registration and removal.
+- Implemented allowed PID filtering.
+- Created unit tests for PID filtering.
+
+### Day 2: Process Manager Module
+
+- Created ProcessManager module.
+- Implemented process registration and tracking.
+- Integrated PIDFilter with ProcessManager.
+- Added process information retrieval.
+- Implemented process removal functionality.
+- Added process name and PID validation.
+- Created unit tests for ProcessManager.
+
+### Week 2 Testing Results
+
+- Total test cases: 26
+- Passed: 26
+- Failed: 0
+- Status: All tests passed successfully.
+
+### Current Development Status
+
+**Week 2 – Day 2 Completed**
+
+- PID filtering module completed.
+- Process management module completed.
+- Unit testing completed successfully.
+- Further controller integration and BCC integration are pending.
