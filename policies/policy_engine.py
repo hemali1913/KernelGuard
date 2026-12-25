@@ -45,6 +45,22 @@ class PolicyEngine:
     def clear_audit_log(self) -> None:
         self.audit_log.clear()
 
+    def export_audit_log(self, output_path: str | Path) -> int:
+        dest = Path(output_path)
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        lines = [json.dumps(entry) for entry in self.audit_log]
+        dest.write_text("\n".join(lines) + ("\n" if lines else ""), encoding="utf-8")
+        return len(lines)
+
+    def get_stats(self) -> dict[str, int]:
+        allowed_count = sum(1 for entry in self.audit_log if entry["allowed"])
+        denied_count = len(self.audit_log) - allowed_count
+        return {
+            "total": len(self.audit_log),
+            "allowed": allowed_count,
+            "denied": denied_count,
+        }
+
     def load_policy(self) -> dict[str, Any]:
         if not self.policy_path.exists():
             raise PolicyValidationError(f"Policy file not found: {self.policy_path}")

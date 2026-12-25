@@ -114,3 +114,17 @@ def test_get_policy_info_and_reload(tmp_path):
     with pytest.raises(PolicyValidationError):
         engine.reload_policy()
     assert engine.policy_data["version"] == "1.1"
+
+def test_stats_and_audit_export(tmp_path):
+    engine = PolicyEngine("policies/default_policy.json")
+    engine.check_process("/usr/bin/python3")
+    engine.check_process("/bin/bash")
+
+    stats = engine.get_stats()
+    assert stats == {"total": 2, "allowed": 1, "denied": 1}
+
+    out_file = tmp_path / "audit.jsonl"
+    written = engine.export_audit_log(out_file)
+    assert written == 2
+    lines = out_file.read_text(encoding="utf-8").strip().splitlines()
+    assert len(lines) == 2
