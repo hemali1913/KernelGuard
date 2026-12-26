@@ -2,18 +2,31 @@ from pathlib import Path
 import sys
 from bcc import BPF
 
+program_dir = Path("ebpf/programs")
+
 programs = [
     "process_monitor.c",
     "network_monitor.c",
     "file_monitor.c",
 ]
 
-program_dir = Path("ebpf/programs")
 loaded_programs = []
 
 print("KernelGuard eBPF Verification")
 print("-----------------------------")
 
+# Check Python loader syntax
+loader_path = Path("ebpf/loader/bcc_loader.py")
+
+try:
+    loader_source = loader_path.read_text()
+    compile(loader_source, str(loader_path), "exec")
+    print("[PASS] Python BCC loader syntax verified")
+except Exception as error:
+    print(f"[FAIL] Python BCC loader: {error}")
+    sys.exit(1)
+
+# Compile and load eBPF programs
 for filename in programs:
     source = program_dir / filename
 
@@ -30,4 +43,4 @@ for filename in programs:
         sys.exit(1)
 
 print("-----------------------------")
-print("All three eBPF programs compiled and loaded successfully.")
+print("All verification checks passed.")
