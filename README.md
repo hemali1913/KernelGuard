@@ -136,3 +136,28 @@ The next phase will focus on extending the project functionality, coordinating e
 - Process management module completed.
 - Unit testing completed successfully.
 - Further controller integration and BCC integration are pending.
+
+## Week 2 - Day 3: Process Manager Integration
+
+### Completed Tasks
+
+- Integrated Process Manager with the main Controller.
+- Connected process execution events with process registration.
+- Added PID validation and filtering support.
+- Added process registration through Controller.
+- Tested invalid PID handling.
+- Tested filtered PID handling.
+- Added Controller integration unit tests.
+
+### Testing Results
+
+- Total Tests: 29
+- Passed: 29
+- Failed: 0
+- Status: All Tests Passed
+
+### Day 3 Outcome
+
+The KernelGuard Controller can now receive process execution
+events and register valid processes using the Process Manager.
+PID validation and filtering are also working successfully.

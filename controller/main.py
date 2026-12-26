@@ -1,5 +1,5 @@
-
 from controller.event_handler import EventHandler
+from controller.process_manager import ProcessManager
 
 
 class Controller:
@@ -7,11 +7,25 @@ class Controller:
     Main KernelGuard controller.
     """
 
-    def __init__(self):
+    def __init__(self, pid_filter=None):
         self.event_handler = EventHandler()
+        self.process_manager = ProcessManager(pid_filter)
 
     def receive_event(self, event):
-        return self.event_handler.handle_event(event)
+        """Receive and process runtime events."""
+
+        result = self.event_handler.handle_event(event)
+
+        if result["category"] == "process":
+            if "pid" in event and "name" in event:
+                registered = self.process_manager.register_process(
+                    event["pid"],
+                    event["name"]
+                )
+
+                result["registered"] = registered
+
+        return result
 
     def start(self):
         print("================================")
