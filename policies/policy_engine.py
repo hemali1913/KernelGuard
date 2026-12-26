@@ -52,6 +52,13 @@ class PolicyEngine:
         dest.write_text("\n".join(lines) + ("\n" if lines else ""), encoding="utf-8")
         return len(lines)
 
+    def export_policy(self, output_path: str | Path) -> None:
+        if not self.policy_data:
+            self.load_policy()
+        dest = Path(output_path)
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        dest.write_text(json.dumps(self.policy_data, indent=2) + "\n", encoding="utf-8")
+
     def get_stats(self) -> dict[str, int]:
         allowed_count = sum(1 for entry in self.audit_log if entry["allowed"])
         denied_count = len(self.audit_log) - allowed_count
@@ -187,6 +194,21 @@ class PolicyEngine:
                     return True
             elif target_norm == prefix_norm:
                 return True
+        return False
+
+    def validate_event_schema(self, event: dict[str, Any]) -> bool:
+        if not isinstance(event, dict):
+            return False
+        event_type = event.get("type")
+        if event_type == "process":
+            return isinstance(event.get("executable"), str)
+        if event_type == "network":
+            port = event.get("port")
+            return isinstance(event.get("ip"), str) and (
+                port is None or (isinstance(port, int) and not isinstance(port, bool))
+            )
+        if event_type == "file":
+            return isinstance(event.get("path"), str)
         return False
 
     def check_process(self, executable_path: str) -> dict[str, Any]:

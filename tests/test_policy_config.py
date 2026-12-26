@@ -128,3 +128,16 @@ def test_stats_and_audit_export(tmp_path):
     assert written == 2
     lines = out_file.read_text(encoding="utf-8").strip().splitlines()
     assert len(lines) == 2
+
+def test_event_schema_validation_and_policy_export(tmp_path):
+    engine = PolicyEngine("policies/default_policy.json")
+    assert engine.validate_event_schema({"type": "process", "executable": "/usr/bin/python3"}) is True
+    assert engine.validate_event_schema({"type": "network", "ip": "127.0.0.1", "port": 443}) is True
+    assert engine.validate_event_schema({"type": "file", "path": "/tmp/safe.txt"}) is True
+    assert engine.validate_event_schema({"type": "network", "port": "bad"}) is False
+
+    exported = tmp_path / "exported_policy.json"
+    engine.export_policy(exported)
+    assert exported.exists()
+    loaded_back = json.loads(exported.read_text(encoding="utf-8"))
+    assert loaded_back["version"] == "1.0"
