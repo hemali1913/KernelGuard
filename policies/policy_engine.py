@@ -166,7 +166,7 @@ class PolicyEngine:
         if not self.policy_data:
             self.load_policy()
 
-        if not isinstance(file_path, str) or not file_path.strip():
+        if not isinstance(file_path, str) or not file_path.strip() or "\x00" in file_path or not PurePosixPath(file_path).is_absolute():
             return {"allowed": False, "action": "deny", "reason": "invalid_path"}
 
         rules = self.policy_data["file_rules"]

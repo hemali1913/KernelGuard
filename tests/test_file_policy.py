@@ -45,3 +45,11 @@ def test_check_file_invalid_path_is_denied(invalid_path):
     assert result["allowed"] is False
     assert result["action"] == "deny"
     assert result["reason"] == "invalid_path"
+
+@pytest.mark.parametrize("unsafe_path", ["documents/file.txt", "/tmp/file\x00.txt"])
+def test_check_file_unsafe_path_is_denied(unsafe_path):
+    engine = PolicyEngine("policies/default_policy.json")
+    result = engine.check_file(unsafe_path)
+    assert result["allowed"] is False
+    assert result["action"] == "deny"
+    assert result["reason"] == "invalid_path"
