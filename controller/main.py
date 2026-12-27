@@ -1,18 +1,19 @@
+
 from controller.event_handler import EventHandler
 from controller.process_manager import ProcessManager
+from controller.event_logger import EventLogger
 
 
 class Controller:
-    """
-    Main KernelGuard controller.
-    """
+    """Main KernelGuard controller."""
 
     def __init__(self, pid_filter=None):
         self.event_handler = EventHandler()
         self.process_manager = ProcessManager(pid_filter)
+        self.event_logger = EventLogger()
 
     def receive_event(self, event):
-        """Receive and process runtime events."""
+        """Receive, process, and log runtime events."""
 
         result = self.event_handler.handle_event(event)
 
@@ -24,6 +25,8 @@ class Controller:
                 )
 
                 result["registered"] = registered
+
+        self.event_logger.log_event(result)
 
         return result
 
