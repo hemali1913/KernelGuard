@@ -42,5 +42,18 @@ class TestEventHandler(unittest.TestCase):
             self.handler.handle_event({"event_type": 123})
 
 
+
+    def test_event_type_with_null_byte_is_rejected(self):
+        with self.assertRaises(ValueError):
+            self.handler.handle_event({"event_type": "custom\x00event"})
+
+    def test_event_type_with_newline_is_rejected(self):
+        with self.assertRaises(ValueError):
+            self.handler.handle_event({"event_type": "custom\nevent"})
+
+    def test_event_type_with_tab_is_rejected(self):
+        with self.assertRaises(ValueError):
+            self.handler.handle_event({"event_type": "custom\tevent"})
+
 if __name__ == "__main__":
     unittest.main()

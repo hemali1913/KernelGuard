@@ -24,7 +24,7 @@ class EventHandler:
             raise ValueError("Event type must be a non-empty string")
 
         event_type = event_type.strip().lower()
-        if not event_type:
+        if not event_type or not event_type.isprintable():
             raise ValueError("Event type must be a non-empty string")
 
         category = self.EVENT_CATEGORIES.get(event_type, "unclassified")
