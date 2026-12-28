@@ -55,5 +55,15 @@ class TestEventHandler(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.handler.handle_event({"event_type": "custom\tevent"})
 
+    def test_event_type_at_maximum_length_is_accepted(self):
+        event_type = "a" * self.handler.MAX_EVENT_TYPE_LENGTH
+        result = self.handler.handle_event({"event_type": event_type})
+        self.assertEqual(len(result["event_type"]), self.handler.MAX_EVENT_TYPE_LENGTH)
+
+    def test_event_type_over_maximum_length_is_rejected(self):
+        event_type = "a" * (self.handler.MAX_EVENT_TYPE_LENGTH + 1)
+        with self.assertRaises(ValueError):
+            self.handler.handle_event({"event_type": event_type})
+
 if __name__ == "__main__":
     unittest.main()
