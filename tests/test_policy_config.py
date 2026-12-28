@@ -141,3 +141,38 @@ def test_event_schema_validation_and_policy_export(tmp_path):
     assert exported.exists()
     loaded_back = json.loads(exported.read_text(encoding="utf-8"))
     assert loaded_back["version"] == "1.0"
+
+def test_explain_decision_and_policy_conflicts(tmp_path):
+    engine = PolicyEngine("policies/default_policy.json")
+    decision = engine.evaluate_event({"type": "file", "path": "/etc/passwd"})
+    msg = engine.explain_decision(decision)
+    assert msg.startswith("[BLOCKED]")
+    assert "reason=path_blocked" in msg
+
+    conflict_data = {
+        "version": "1.0",
+        "default_action": "deny",
+        "process_rules": {
+            "allowed_executables": ["/bin/sh"],
+            "blocked_executables": ["/bin/sh"],
+        },
+        "network_rules": {
+            "allowed_ips": ["127.0.0.1"],
+            "blocked_ips": ["127.0.0.1"],
+            "allowed_ports": [443],
+        },
+        "file_rules": {
+            "allowed_paths": ["/tmp/x"],
+            "blocked_paths": ["/tmp/x"],
+        },
+    }
+    policy_file = tmp_path / "conflict.json"
+    policy_file.write_text(json.dumps(conflict_data), encoding="utf-8")
+
+    conflict_engine = PolicyEngine(policy_file)
+    conflicts = conflict_engine.find_policy_conflicts()
+    assert conflicts == {
+        "executables": ["/bin/sh"],
+        "ips": ["127.0.0.1"],
+        "paths": ["/tmp/x"],
+    }

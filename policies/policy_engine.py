@@ -68,6 +68,37 @@ class PolicyEngine:
             "denied": denied_count,
         }
 
+    def explain_decision(self, decision: dict[str, Any]) -> str:
+        status = "ALLOWED" if decision.get("allowed") else "BLOCKED"
+        event_type = decision.get("event_type", "unknown")
+        reason = decision.get("reason", "unspecified")
+        return f"[{status}] event={event_type} action={decision.get('action', 'deny')} reason={reason}"
+
+    def find_policy_conflicts(self) -> dict[str, list[str]]:
+        if not self.policy_data:
+            self.load_policy()
+
+        proc_rules = self.policy_data["process_rules"]
+        net_rules = self.policy_data["network_rules"]
+        file_rules = self.policy_data["file_rules"]
+
+        proc_overlap = sorted(
+            set(proc_rules.get("allowed_executables", []))
+            & set(proc_rules.get("blocked_executables", []))
+        )
+        net_overlap = sorted(
+            set(net_rules.get("allowed_ips", [])) & set(net_rules.get("blocked_ips", []))
+        )
+        file_overlap = sorted(
+            set(file_rules.get("allowed_paths", [])) & set(file_rules.get("blocked_paths", []))
+        )
+
+        return {
+            "executables": proc_overlap,
+            "ips": net_overlap,
+            "paths": file_overlap,
+        }
+
     def load_policy(self) -> dict[str, Any]:
         if not self.policy_path.exists():
             raise PolicyValidationError(f"Policy file not found: {self.policy_path}")
