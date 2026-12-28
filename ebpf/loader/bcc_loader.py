@@ -10,8 +10,7 @@ def process_callback(cpu, data, size):
 
 def network_callback(cpu, data, size):
     event = network_bpf["events"].event(data)
-    print(f"[NETWORK] PID: {event.pid} | Packet Length: {event.packet_length}")
-
+    print(f"[NETWORK CONNECT] PID: {event.pid} | FD: {event.fd}")
 
 def file_callback(cpu, data, size):
     event = file_bpf["events"].event(data)

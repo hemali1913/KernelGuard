@@ -2,17 +2,17 @@
 
 struct network_event {
     u32 pid;
-    u32 packet_length;
+    s32 fd;
 };
 
 BPF_PERF_OUTPUT(events);
 
-TRACEPOINT_PROBE(net, net_dev_queue)
+TRACEPOINT_PROBE(syscalls, sys_enter_connect)
 {
     struct network_event event = {};
 
     event.pid = bpf_get_current_pid_tgid() >> 32;
-    event.packet_length = args->len;
+    event.fd = args->fd;
 
     events.perf_submit(args, &event, sizeof(event));
 
