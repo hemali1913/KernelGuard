@@ -1,3 +1,6 @@
+import re
+
+
 class EventHandler:
     """
     Validates and processes runtime events received from the BCC layer.
@@ -30,6 +33,7 @@ class EventHandler:
             not event_type
             or not event_type.isprintable()
             or len(event_type) > self.MAX_EVENT_TYPE_LENGTH
+            or not re.fullmatch(r"[a-z0-9_-]+", event_type)
         ):
             raise ValueError("Event type must be a non-empty string")
 

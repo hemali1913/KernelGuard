@@ -65,5 +65,19 @@ class TestEventHandler(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.handler.handle_event({"event_type": event_type})
 
+    def test_event_type_with_spaces_is_rejected(self):
+        with self.assertRaises(ValueError):
+            self.handler.handle_event({"event_type": "process exec"})
+
+    def test_event_type_with_special_characters_is_rejected(self):
+        for event_type in ["network@connect", "file!write"]:
+            with self.subTest(event_type=event_type):
+                with self.assertRaises(ValueError):
+                    self.handler.handle_event({"event_type": event_type})
+
+    def test_hyphenated_event_type_is_accepted(self):
+        result = self.handler.handle_event({"event_type": "custom-event"})
+        self.assertEqual(result["event_type"], "custom-event")
+        self.assertEqual(result["category"], "unclassified")
 if __name__ == "__main__":
     unittest.main()
