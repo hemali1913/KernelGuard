@@ -62,6 +62,22 @@ class TestControllerLogging(unittest.TestCase):
             self.controller.event_logger.count_events(), 0
         )
 
+    def test_event_metadata_is_logged(self):
+        event = {
+            "event_type": "process_exec",
+            "pid": 1234,
+            "name": "python",
+            "source": "bcc"
+        }
+
+        self.controller.receive_event(event)
+
+        events = self.controller.event_logger.get_events()
+
+        self.assertEqual(events[0]["metadata"]["pid"], 1234)
+        self.assertEqual(events[0]["metadata"]["name"], "python")
+        self.assertEqual(events[0]["metadata"]["source"], "bcc")
+
 
 if __name__ == "__main__":
     unittest.main()

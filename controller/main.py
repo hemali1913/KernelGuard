@@ -1,5 +1,6 @@
 
 from controller.event_handler import EventHandler
+from controller.event_schema import EventSchema
 from controller.process_manager import ProcessManager
 from controller.event_logger import EventLogger
 
@@ -13,18 +14,26 @@ class Controller:
         self.event_logger = EventLogger()
 
     def receive_event(self, event):
-        """Receive, process, and log runtime events."""
+        """Receive, normalize, process, and log runtime events."""
 
-        result = self.event_handler.handle_event(event)
+        normalized_event = EventSchema.normalize_event(event)
+
+        result = self.event_handler.handle_event(normalized_event)
 
         if result["category"] == "process":
-            if "pid" in event and "name" in event:
+            if "pid" in normalized_event and "name" in normalized_event:
                 registered = self.process_manager.register_process(
-                    event["pid"],
-                    event["name"]
+                    normalized_event["pid"],
+                    normalized_event["name"]
                 )
-
                 result["registered"] = registered
+
+        # Preserve original event metadata in the processing result.
+        result["metadata"] = {
+            key: value
+            for key, value in normalized_event.items()
+            if key not in ("event_type",)
+        }
 
         self.event_logger.log_event(result)
 

@@ -1,4 +1,5 @@
 
+
 import unittest
 
 from controller.main import Controller
@@ -12,7 +13,6 @@ class TestController(unittest.TestCase):
 
     def test_process_event_through_controller(self):
         event = {"event_type": "process_exec"}
-
         result = self.controller.receive_event(event)
 
         self.assertEqual(result["status"], "processed")
@@ -21,21 +21,18 @@ class TestController(unittest.TestCase):
 
     def test_network_event_through_controller(self):
         event = {"event_type": "network_connect"}
-
         result = self.controller.receive_event(event)
 
         self.assertEqual(result["category"], "network")
 
     def test_file_event_through_controller(self):
         event = {"event_type": "file_write"}
-
         result = self.controller.receive_event(event)
 
         self.assertEqual(result["category"], "file")
 
     def test_unknown_event_through_controller(self):
         event = {"event_type": "unknown_event"}
-
         result = self.controller.receive_event(event)
 
         self.assertEqual(result["category"], "unclassified")
@@ -84,6 +81,26 @@ class TestController(unittest.TestCase):
         self.assertEqual(
             controller.process_manager.list_processes(), []
         )
+
+    def test_event_source_is_normalized_by_controller(self):
+        result = self.controller.receive_event({
+            "event_type": "PROCESS_EXEC",
+            "source": "BCC"
+        })
+
+        self.assertEqual(result["event_type"], "process_exec")
+        self.assertEqual(result["category"], "process")
+
+    def test_controller_preserves_event_metadata(self):
+        result = self.controller.receive_event({
+            "event_type": "process_exec",
+            "pid": 1234,
+            "name": "python",
+            "source": "bcc"
+        })
+
+        self.assertEqual(result["category"], "process")
+        self.assertTrue(result["registered"])
 
 
 if __name__ == "__main__":
