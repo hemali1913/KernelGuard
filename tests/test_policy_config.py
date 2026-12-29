@@ -176,3 +176,39 @@ def test_explain_decision_and_policy_conflicts(tmp_path):
         "ips": ["127.0.0.1"],
         "paths": ["/tmp/x"],
     }
+
+
+def test_normalize_policy_and_evaluate_batch(tmp_path):
+    data = {
+        "version": "1.0",
+        "default_action": "deny",
+        "process_rules": {
+            "allowed_executables": ["/usr/bin/python3", " /usr/bin/python3 "],
+            "blocked_executables": ["/bin/bash"],
+        },
+        "network_rules": {
+            "allowed_ips": ["127.0.0.1"],
+            "blocked_ips": [],
+            "allowed_ports": [443, 80, 443],
+        },
+        "file_rules": {
+            "allowed_paths": ["/tmp/kernelguard_safe/"],
+            "blocked_paths": ["/etc/"],
+        },
+    }
+    policy_file = tmp_path / "dirty.json"
+    policy_file.write_text(json.dumps(data), encoding="utf-8")
+
+    engine = PolicyEngine(policy_file)
+    normalized = engine.normalize_policy()
+    assert normalized["process_rules"]["allowed_executables"] == ["/usr/bin/python3"]
+    assert normalized["network_rules"]["allowed_ports"] == [80, 443]
+
+    results = engine.evaluate_batch(
+        [
+            {"type": "process", "executable": "/usr/bin/python3"},
+            {"type": "file", "path": "/etc/passwd"},
+        ]
+    )
+    assert [r["allowed"] for r in results] == [True, False]
+ 

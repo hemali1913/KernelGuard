@@ -59,6 +59,26 @@ class PolicyEngine:
         dest.parent.mkdir(parents=True, exist_ok=True)
         dest.write_text(json.dumps(self.policy_data, indent=2) + "\n", encoding="utf-8")
 
+    def normalize_policy(self) -> dict[str, Any]:
+        if not self.policy_data:
+            self.load_policy()
+
+        proc = self.policy_data["process_rules"]
+        net = self.policy_data["network_rules"]
+        files = self.policy_data["file_rules"]
+
+        proc["allowed_executables"] = sorted({p.strip() for p in proc.get("allowed_executables", []) if p.strip()})
+        proc["blocked_executables"] = sorted({p.strip() for p in proc.get("blocked_executables", []) if p.strip()})
+
+        net["allowed_ips"] = sorted({ip.strip() for ip in net.get("allowed_ips", []) if ip.strip()})
+        net["blocked_ips"] = sorted({ip.strip() for ip in net.get("blocked_ips", []) if ip.strip()})
+        net["allowed_ports"] = sorted({int(p) for p in net.get("allowed_ports", [])})
+
+        files["allowed_paths"] = sorted({p.strip() for p in files.get("allowed_paths", []) if p.strip()})
+        files["blocked_paths"] = sorted({p.strip() for p in files.get("blocked_paths", []) if p.strip()})
+
+        return self.policy_data
+
     def get_stats(self) -> dict[str, int]:
         allowed_count = sum(1 for entry in self.audit_log if entry["allowed"])
         denied_count = len(self.audit_log) - allowed_count
@@ -322,3 +342,6 @@ class PolicyEngine:
             self._record_decision(str(event_type), "", decision)
 
         return {**decision, "event_type": event_type}
+
+    def evaluate_batch(self, events: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        return [self.evaluate_event(event) for event in events]
