@@ -59,12 +59,14 @@ Note: Compilation does not guarantee that all monitoring events are captured. Ru
 
 ## 7. Conclusion
 
-The Ubuntu WSL2 environment was configured for KernelGuard development. BCC installation and basic eBPF program compilation were verified. Further runtime testing is required to confirm complete process, network and file monitoring functionality.
-
+The Ubuntu WSL2 environment was configured successfully. BCC installation, eBPF program compilation, and individual process, network and file monitoring runtime tests were verified. Complete integrated runtime verification and PID mapping investigation remain pending.
 ## 8. Runtime Testing Results
 
 - BCC monitoring loader was started successfully.
-- Live file-write events were observed.
-- Process event capture requires further testing.
-- Network connection event capture requires further testing.
-- Complete runtime verification is still pending.
+- Process monitoring captured execve events.
+- Network monitoring captured connection events using sys_enter_connect.
+- File monitoring captured write events using sys_enter_write.
+- File descriptor and requested byte count were successfully captured.
+- PID mapping differences between WSL and kernel events require further investigation.
+- Exact tcp_connect and vfs_write hook requirements remain pending mentor confirmation.
+- Complete integrated runtime verification is still pending.
