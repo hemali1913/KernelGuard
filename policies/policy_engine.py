@@ -42,6 +42,9 @@ class PolicyEngine:
             return list(self.audit_log)
         return self.audit_log[-limit:] if limit > 0 else []
 
+    def get_audit_log_by_type(self, event_type: str) -> list[dict[str, Any]]:
+        return [entry for entry in self.audit_log if entry["event_type"] == event_type]
+
     def clear_audit_log(self) -> None:
         self.audit_log.clear()
 
@@ -87,6 +90,16 @@ class PolicyEngine:
             "allowed": allowed_count,
             "denied": denied_count,
         }
+
+    def get_rule_coverage(self) -> dict[str, int]:
+        coverage = {"process": 0, "network": 0, "file": 0, "other": 0}
+        for entry in self.audit_log:
+            event_type = entry["event_type"]
+            if event_type in coverage:
+                coverage[event_type] += 1
+            else:
+                coverage["other"] += 1
+        return coverage
 
     def explain_decision(self, decision: dict[str, Any]) -> str:
         status = "ALLOWED" if decision.get("allowed") else "BLOCKED"

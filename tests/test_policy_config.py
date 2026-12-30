@@ -212,3 +212,22 @@ def test_normalize_policy_and_evaluate_batch(tmp_path):
     )
     assert [r["allowed"] for r in results] == [True, False]
  
+
+def test_audit_filter_and_rule_coverage():
+    engine = PolicyEngine("policies/default_policy.json")
+    engine.evaluate_batch(
+        [
+            {"type": "process", "executable": "/usr/bin/python3"},
+            {"type": "network", "ip": "127.0.0.1", "port": 443},
+            {"type": "file", "path": "/etc/passwd"},
+            {"type": "custom"},
+        ]
+    )
+
+    assert len(engine.get_audit_log_by_type("process")) == 1
+    assert engine.get_rule_coverage() == {
+        "process": 1,
+        "network": 1,
+        "file": 1,
+        "other": 1,
+    }
