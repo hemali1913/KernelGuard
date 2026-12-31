@@ -11,6 +11,9 @@ BPF_PERF_OUTPUT(events);
 
 TRACEPOINT_PROBE(syscalls, sys_enter_write)
 {
+    if (args->fd <= 2)
+        return 0;
+
     struct file_event event = {};
 
     event.pid = bpf_get_current_pid_tgid() >> 32;

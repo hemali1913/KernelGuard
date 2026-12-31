@@ -59,7 +59,7 @@ Note: Compilation does not guarantee that all monitoring events are captured. Ru
 
 ## 7. Conclusion
 
-The Ubuntu WSL2 environment was configured successfully. BCC installation, eBPF program compilation, and individual process, network and file monitoring runtime tests were verified. Complete integrated runtime verification and PID mapping investigation remain pending.
+The Ubuntu WSL2 environment was configured successfully. BCC installation, eBPF program compilation, and individual process, network and file monitoring runtime tests were verified. Integrated runtime verification passed. PID mapping investigation and mentor confirmation of the requested hooks remain pending.
 ## 8. Runtime Testing Results
 
 - BCC monitoring loader was started successfully.
@@ -67,6 +67,6 @@ The Ubuntu WSL2 environment was configured successfully. BCC installation, eBPF 
 - Network monitoring captured connection events using sys_enter_connect.
 - File monitoring captured write events using sys_enter_write.
 - File descriptor and requested byte count were successfully captured.
+- Integrated test captured 1 process event, 1 network event and 1 filtered python3 file-write event.
 - PID mapping differences between WSL and kernel events require further investigation.
 - Exact tcp_connect and vfs_write hook requirements remain pending mentor confirmation.
-- Complete integrated runtime verification is still pending.
