@@ -1,4 +1,3 @@
-
 import unittest
 
 from controller.main import Controller
@@ -77,6 +76,37 @@ class TestControllerLogging(unittest.TestCase):
         self.assertEqual(events[0]["metadata"]["pid"], 1234)
         self.assertEqual(events[0]["metadata"]["name"], "python")
         self.assertEqual(events[0]["metadata"]["source"], "bcc")
+
+    def test_missing_event_type_is_not_logged(self):
+        with self.assertRaises(ValueError):
+            self.controller.receive_event({})
+
+        self.assertEqual(
+            self.controller.event_logger.count_events(), 0
+        )
+
+    def test_invalid_source_is_not_logged(self):
+        with self.assertRaises(ValueError):
+            self.controller.receive_event({
+                "event_type": "process_exec",
+                "source": "   "
+            })
+
+        self.assertEqual(
+            self.controller.event_logger.count_events(), 0
+        )
+
+    def test_invalid_pid_is_not_logged(self):
+        with self.assertRaises(ValueError):
+            self.controller.receive_event({
+                "event_type": "process_exec",
+                "pid": -10,
+                "name": "python"
+            })
+
+        self.assertEqual(
+            self.controller.event_logger.count_events(), 0
+        )
 
 
 if __name__ == "__main__":
